@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="双色球出票助手" />
+  <meta name="description" content="双色球 7+1 互补随机出票助手，内置固定守号与互补均衡随机算法，支持大字给彩票站老板直接出票。" />
+  <title>双色球 7+1 互补随机出票助手</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-soft: #faf9f6;
+      --border: #e5e0d5;
+      --text: #1c1917;
+      --muted: #6b655e;
+      --primary: #1c1917;
+      --primary-text: #ffffff;
+      --accent-red: #dc2626;
+      --accent-red-soft: rgba(220, 38, 38, 0.1);
+      --secondary: #f1ede4;
+      --shadow: 0 2px 10px rgba(28, 25, 23, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141311;
+        --surface: #1e1c1a;
+        --surface-soft: #262320;
+        --border: #332f2b;
+        --text: #f5f2eb;
+        --muted: #a69f95;
+        --primary: #f5f2eb;
+        --primary-text: #141311;
+        --accent-red: #ef4444;
+        --accent-red-soft: rgba(239, 68, 68, 0.16);
+        --secondary: #2c2825;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px 14px calc(24px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .header p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-lg { padding: 11px 16px; font-size: 14px; font-weight: 700; border-radius: 12px; }
+    .btn-link {
+      border: none;
+      background: transparent;
+      color: var(--accent-red);
+      padding: 4px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 10px;
+      box-shadow: var(--shadow);
+    }
+    .seg {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg button.active {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+    .mult-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .mult-box {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .mult-box button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .mult-box button.active {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .ticket-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ticket-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .dot-red {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      display: inline-block;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--secondary);
+      color: var(--text);
+    }
+    .badge-red {
+      background: var(--accent-red-soft);
+      color: var(--accent-red);
+    }
+    .total-price {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent-red);
+      font-variant-numeric: tabular-nums;
+    }
+    .ticket-body {
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .block-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .block-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .muted-num {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .perforation {
+      margin: 0 16px;
+      height: 2px;
+      border-top: 2px dashed var(--border);
+    }
+
+    .row-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ball-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .row-label {
+      width: 44px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .balls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ball {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+    .ball-lg { width: 40px; height: 40px; font-size: 16px; }
+    .ball-xl { width: 46px; height: 46px; font-size: 19px; }
+    .ball-red {
+      background: radial-gradient(circle at 32% 28%, #f87171, #dc2626 62%, #991b1b 100%);
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+    .ball-blue {
+      background: radial-gradient(circle at 32% 28%, #60a5fa, #2563eb 62%, #1d4ed8 100%);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+    .ball-fixed-red {
+      background: radial-gradient(circle at 32% 28%, #fb7185, #be123c 65%, #881337 100%);
+      box-shadow: 0 2px 5px rgba(190, 18, 60, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    }
+    .ball-fixed-blue {
+      background: radial-gradient(circle at 32% 28%, #38bdf8, #0284c7 65%, #075985 100%);
+      box-shadow: 0 2px 5px rgba(2, 132, 199, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    }
+    .plus-sep {
+      font-weight: 800;
+      color: var(--muted);
+      margin: 0 2px;
+      user-select: none;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0.2; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop { animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--secondary);
+      color: var(--text);
+    }
+
+    .ticket-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .flex-1 { flex: 1; min-width: 130px; }
+
+    .accordion-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .details-body {
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hidden { display: none !important; }
+    .opts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .opt-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .opt-item input { width: 16px; height: 16px; accent-color: var(--accent-red); }
+    .map-grid-red {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .map-grid-blue {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cell {
+      padding: 4px 0;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .cell-fixed { background: #be123c; color: #fff; border-color: #be123c; font-weight: 700; }
+    .cell-gen { background: #dc2626; color: #fff; border-color: #dc2626; font-weight: 700; }
+    .cell-both { background: #d97706; color: #fff; border-color: #d97706; font-weight: 700; }
+    .cell-bfixed { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: 700; }
+    .cell-bgen { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 700; }
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .foot-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* Modals & Shop Owner Fullscreen Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+    .modal-box input[type="text"] {
+      width: 100%;
+      margin-top: 4px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+    }
+    .shop-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 60;
+      overflow-y: auto;
+      padding: 18px 14px calc(28px + env(safe-area-inset-bottom));
+    }
+    .shop-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .shop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+    .shop-card-highlight {
+      border: 2px solid var(--accent-red);
+    }
+    .shop-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .shop-total-banner {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      padding: 4px 0;
+    }
+    .shop-total-banner strong {
+      font-size: 28px;
+      color: var(--accent-red);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>双色球出票助手</h1>
+        <p>2 组固定守号 + 互补均衡随机 · 直接给老板看出票</p>
+      </div>
+      <button id="btnShopMode" type="button" class="btn btn-primary">大字给老板看</button>
+    </header>
+
+    <div class="toolbar">
+      <div class="seg" role="tablist">
+        <button id="tab71" type="button" class="active">7+1 复式版</button>
+        <button id="tab5s" type="button">5 注单式版</button>
+      </div>
+      <div class="mult-group">
+        <span>倍数</span>
+        <div class="mult-box">
+          <button id="mult1" type="button">1倍</button>
+          <button id="mult2" type="button" class="active">2倍</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="ticket-head">
+        <div class="ticket-title">
+          <span class="dot-red"></span>
+          <span>本期出票清单</span>
+          <span class="badge">共 2 张票</span>
+        </div>
+        <div>
+          <span class="muted-num">合计 </span>
+          <span id="totalCost" class="total-price">¥36</span>
+        </div>
+      </div>
+
+      <div class="ticket-body">
+        <div class="block-meta">
+          <div class="block-meta-left">
+            <span class="badge">票 1 · 固定单式</span>
+            <span id="fixedSummary" class="muted-num">2 注 × 2 倍 = ¥8</span>
+          </div>
+          <button id="btnEditFixed" type="button" class="btn-link">编辑固定号</button>
+        </div>
+        <div id="fixedList" class="row-list"></div>
+      </div>
+
+      <div class="perforation"></div>
+
+      <div class="ticket-body">
+        <div class="block-meta">
+          <div class="block-meta-left">
+            <span id="genBadge" class="badge badge-red">票 2 · 红球 7+1 复式</span>
+            <span id="genSummary" class="muted-num">7 注 × 2 倍 = ¥28</span>
+          </div>
+          <button id="btnRerollInline" type="button" class="btn btn-sm">换一组</button>
+        </div>
+        <div id="genList" class="row-list"></div>
+        <div id="metricsStrip" class="metrics"></div>
+      </div>
+
+      <div class="ticket-foot">
+        <button id="btnReroll" type="button" class="btn btn-primary btn-lg flex-1">重新随机</button>
+        <button id="btnCopy" type="button" class="btn btn-lg"><span id="copyLabel">复制给老板</span></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <button id="btnToggleDetails" type="button" class="accordion-btn">
+        <span>号码覆盖分布 & 随机规则设置</span>
+        <span id="chevronDetails">▾</span>
+      </button>
+      <div id="detailsPanel" class="details-body hidden">
+        <div class="opts-grid">
+          <label class="opt-item"><input id="optNoOverlap" type="checkbox" checked />红球避开固定号（广覆盖）</label>
+          <label class="opt-item"><input id="optBalanceBig" type="checkbox" checked />三区均衡并重点补大号 (23~33)</label>
+          <label class="opt-item"><input id="optAntiPop" type="checkbox" checked />反大众（必含 32/33，禁 3 连号）</label>
+          <label class="opt-item"><input id="optBigBlue" type="checkbox" checked />蓝球去重并优先大号 (09~16)</label>
+        </div>
+
+        <div>
+          <div class="block-meta" style="margin-bottom:6px;">
+            <strong style="font-size:12px;">红球覆盖总览 (01~33)</strong>
+            <span id="redCoverageText" class="muted-num"></span>
+          </div>
+          <div id="redMap" class="map-grid-red"></div>
+          <div class="legend">
+            <span><i class="sw" style="background:#be123c"></i>固定号</span>
+            <span><i class="sw" style="background:#dc2626"></i>本次随机</span>
+            <span><i class="sw" style="border:1px solid var(--border)"></i>未选</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="block-meta" style="margin-bottom:6px;">
+            <strong style="font-size:12px;">蓝球覆盖总览 (01~16)</strong>
+            <span id="blueCoverageText" class="muted-num"></span>
+          </div>
+          <div id="blueMap" class="map-grid-blue"></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot-note">浏览器真随机 (crypto.getRandomValues) · 纯离线可用 · 理性购彩</p>
+  </main>
+
+  <!-- Edit Fixed Numbers Modal -->
+  <div id="editModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="block-meta">
+        <strong style="font-size:15px;">编辑 2 组固定守号</strong>
+        <button id="btnCloseEdit" type="button" class="btn-link" style="color:var(--muted);">关闭</button>
+      </div>
+      <div class="muted-num">格式：6 个红球（空格或逗号分隔）+ 斜杠 / + 1 个蓝球</div>
+      <div>
+        <label class="muted-num">固定第 1 组</label>
+        <input id="inputFixed1" type="text" />
+      </div>
+      <div>
+        <label class="muted-num">固定第 2 组</label>
+        <input id="inputFixed2" type="text" />
+      </div>
+      <div id="editError" class="hidden" style="color:var(--accent-red);font-size:12px;"></div>
+      <div class="block-meta" style="padding-top:4px;">
+        <button id="btnResetFixed" type="button" class="btn-link" style="color:var(--muted);">恢复默认</button>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCancelEdit" type="button" class="btn btn-sm">取消</button>
+          <button id="btnSaveEdit" type="button" class="btn btn-primary btn-sm">保存并重新随机</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Shop Owner Overlay -->
+  <div id="shopOverlay" class="shop-overlay hidden">
+    <div class="shop-inner">
+      <div class="block-meta" style="border-bottom:1px solid var(--border);padding-bottom:12px;">
+        <div>
+          <div style="font-size:18px;font-weight:800;">双色球出票单</div>
+          <div id="shopTotalLine" class="muted-num" style="margin-top:2px;"></div>
+        </div>
+        <button id="btnExitShop" type="button" class="btn btn-sm">退出大字模式</button>
+      </div>
+      <div id="shopContent" style="display:flex;flex-direction:column;gap:14px;"></div>
+      <div style="display:flex;gap:10px;padding-top:4px;">
+        <button id="btnShopReroll" type="button" class="btn btn-primary btn-lg flex-1">换一组随机号</button>
+        <button id="btnShopCopy" type="button" class="btn btn-lg">复制</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_FIXED = [
+      { reds: [7, 16, 18, 20, 25, 28], blue: 1 },
+      { reds: [1, 2, 7, 11, 13, 19], blue: 4 }
+    ];
+    const STORAGE_KEY = 'ssq_user_fixed_v1';
+
+    let state = {
+      mode: '7plus1',
+      multiplier: 2,
+      fixed: loadFixed(),
+      generated: null,
+      opts: { noOverlap: true, balanceBig: true, antiPop: true, bigBlue: true }
+    };
+
+    function loadFixed() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_FIXED));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 2) return parsed;
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_FIXED));
+    }
+    function saveFixed(f) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(f)); } catch (_) {}
+    }
+
+    const pad = n => String(n).padStart(2, '0');
+
+    function randInt(max) {
+      const limit = Math.floor(0x100000000 / max) * max;
+      const buf = new Uint32Array(1);
+      let x;
+      do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+      return x % max;
+    }
+
+    function sampleUnique(pool, k) {
+      const arr = pool.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = randInt(i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr.slice(0, k).sort((a, b) => a - b);
+    }
+
+    function zoneCounts(reds) {
+      let z1 = 0, z2 = 0, z3 = 0;
+      for (const r of reds) {
+        if (r <= 11) z1++;
+        else if (r <= 22) z2++;
+        else z3++;
+      }
+      return [z1, z2, z3];
+    }
+
+    function hasTripleConsec(sorted) {
+      for (let i = 0; i <= sorted.length - 3; i++) {
+        if (sorted[i + 1] === sorted[i] + 1 && sorted[i + 2] === sorted[i] + 2) return true;
+      }
+      return false;
+    }
+
+    function isArithmetic(sorted) {
+      if (sorted.length < 4) return false;
+      const d = sorted[1] - sorted[0];
+      return sorted.every((v, idx) => idx === 0 || v - sorted[idx - 1] === d);
+    }
+
+    function consecPairCount(sorted) {
+      let c = 0;
+      for (let i = 0; i < sorted.length - 1; i++) {
+        if (sorted[i + 1] === sorted[i] + 1) c++;
+      }
+      return c;
+    }
+
+    function generate7Plus1() {
+      const fixedReds = new Set(state.fixed.flatMap(t => t.reds));
+      const fixedBlues = new Set(state.fixed.map(t => t.blue));
+      const allReds = Array.from({ length: 33 }, (_, i) => i + 1);
+      const avail = state.opts.noOverlap ? allReds.filter(n => !fixedReds.has(n)) : allReds;
+      const pool = avail.length >= 7 ? avail : allReds;
+
+      let pickedReds = null;
+      for (let attempt = 0; attempt < 6000; attempt++) {
+        const cand = sampleUnique(pool, 7);
+        const [z1, z2, z3] = zoneCounts(cand);
+        const odds = cand.filter(n => n % 2 === 1).length;
+
+        if (state.opts.balanceBig) {
+          if (z1 < 1 || z1 > 2 || z2 < 1 || z2 > 3 || z3 < 3 || z3 > 4) continue;
+        } else {
+          if (z1 === 0 || z2 === 0 || z3 === 0) continue;
+        }
+        if (odds < 3 || odds > 4) continue;
+        if (state.opts.antiPop) {
+          if (!cand.includes(32) && !cand.includes(33)) continue;
+          if (hasTripleConsec(cand) || consecPairCount(cand) > 2 || isArithmetic(cand)) continue;
+        }
+        pickedReds = cand;
+        break;
+      }
+      if (!pickedReds) pickedReds = sampleUnique(pool, 7);
+
+      const allBlues = Array.from({ length: 16 }, (_, i) => i + 1);
+      let bluePool = allBlues.filter(b => !fixedBlues.has(b));
+      if (state.opts.bigBlue) {
+        const bigAvail = bluePool.filter(b => b >= 9);
+        if (bigAvail.length > 0) bluePool = bigAvail;
+      }
+      return { type: '7plus1', reds: pickedReds, blue: bluePool[randInt(bluePool.length)] };
+    }
+
+    function generate3Singles() {
+      const fixedReds = new Set(state.fixed.flatMap(t => t.reds));
+      const fixedBlues = new Set(state.fixed.map(t => t.blue));
+      const allReds = Array.from({ length: 33 }, (_, i) => i + 1);
+      let tickets = [];
+      let usedGen = new Set();
+
+      for (let t = 0; t < 3; t++) {
+        let pool = allReds.filter(n => !usedGen.has(n));
+        if (state.opts.noOverlap) {
+          const strict = pool.filter(n => !fixedReds.has(n));
+          if (strict.length >= 6) pool = strict;
+        }
+        if (pool.length < 6) pool = allReds;
+
+        let chosen = null;
+        for (let attempt = 0; attempt < 3000; attempt++) {
+          const cand = sampleUnique(pool, 6);
+          const [z1, z2, z3] = zoneCounts(cand);
+          const sum = cand.reduce((a, b) => a + b, 0);
+          const odds = cand.filter(n => n % 2 === 1).length;
+          if (z1 === 0 || z2 === 0 || z3 === 0 || z1 > 3 || z2 > 3 || z3 > 3) continue;
+          if (state.opts.balanceBig && t === 0 && z3 < 2) continue;
+          if (sum < 75 || sum > 132 || odds < 2 || odds > 4) continue;
+          if (state.opts.antiPop) {
+            if (hasTripleConsec(cand) || isArithmetic(cand)) continue;
+            if (t === 0 && !cand.includes(32) && !cand.includes(33)) continue;
+          }
+          chosen = cand;
+          break;
+        }
+        if (!chosen) chosen = sampleUnique(pool, 6);
+        chosen.forEach(n => usedGen.add(n));
+        tickets.push({ reds: chosen, blue: 0 });
+      }
+
+      const allBlues = Array.from({ length: 16 }, (_, i) => i + 1);
+      const availBlues = allBlues.filter(b => !fixedBlues.has(b));
+      let pickedBlues;
+      if (state.opts.bigBlue) {
+        const bigAvail = availBlues.filter(b => b >= 9);
+        const bBig = sampleUnique(bigAvail, Math.min(2, bigAvail.length));
+        const rem = availBlues.filter(b => !bBig.includes(b));
+        pickedBlues = bBig.concat(sampleUnique(rem, 3 - bBig.length));
+      } else {
+        pickedBlues = sampleUnique(availBlues, 3);
+      }
+      pickedBlues.sort((a, b) => a - b);
+      tickets.forEach((tk, i) => tk.blue = pickedBlues[i]);
+      return { type: '5single', tickets };
+    }
+
+    function reroll() {
+      state.generated = state.mode === '7plus1' ? generate7Plus1() : generate3Singles();
+      render();
+    }
+
+    function ballEl(num, cls, size = 'md', delayIdx = -1) {
+      const sz = size === 'xl' ? 'ball-xl' : size === 'lg' ? 'ball-lg' : '';
+      const animCls = delayIdx >= 0 ? 'pop' : '';
+      const styleAttr = delayIdx >= 0 ? ` style="animation-delay:${delayIdx * 28}ms"` : '';
+      return `<span class="ball ${sz} ${cls} ${animCls}"${styleAttr}>${pad(num)}</span>`;
+    }
+
+    function renderRow(label, reds, blue, isFixed, size = 'md', animate = false) {
+      const rCls = isFixed ? 'ball-fixed-red' : 'ball-red';
+      const bCls = isFixed ? 'ball-fixed-blue' : 'ball-blue';
+      return `
+        <div class="ball-row">
+          ${label ? `<span class="row-label">${label}</span>` : ''}
+          <div class="balls">
+            ${reds.map((r, i) => ballEl(r, rCls, size, animate ? i : -1)).join('')}
+            <span class="plus-sep">+</span>
+            ${ballEl(blue, bCls, size, animate ? reds.length : -1)}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildCopyText() {
+      const m = state.multiplier;
+      const lines = ['【双色球出票清单】'];
+      lines.push(`票1：单式 2注 × ${m}倍 = ${4 * m}元`);
+      state.fixed.forEach((t, i) => lines.push(`  固定${i + 1}：${t.reds.map(pad).join(' ')} + ${pad(t.blue)}`));
+      if (state.mode === '7plus1') {
+        lines.push(`票2：红球 7+1 复式（7注）× ${m}倍 = ${14 * m}元`);
+        lines.push(`  复式号：${state.generated.reds.map(pad).join(' ')} + ${pad(state.generated.blue)}`);
+        lines.push(`合计：${18 * m}元`);
+      } else {
+        lines.push(`票2：随机单式 3注 × ${m}倍 = ${6 * m}元`);
+        state.generated.tickets.forEach((t, i) => lines.push(`  机选${i + 1}：${t.reds.map(pad).join(' ')} + ${pad(t.blue)}`));
+        lines.push(`合计：${10 * m}元`);
+      }
+      return lines.join('\n');
+    }
+
+    function render() {
+      const m = state.multiplier;
+      document.getElementById('tab71').classList.toggle('active', state.mode === '7plus1');
+      document.getElementById('tab5s').classList.toggle('active', state.mode === '5single');
+      document.getElementById('mult1').classList.toggle('active', m === 1);
+      document.getElementById('mult2').classList.toggle('active', m === 2);
+
+      const fixedCost = 4 * m;
+      const genCost = state.mode === '7plus1' ? 14 * m : 6 * m;
+      document.getElementById('totalCost').textContent = `¥${fixedCost + genCost}`;
+      document.getElementById('fixedSummary').textContent = `2 注 × ${m} 倍 = ¥${fixedCost}`;
+      document.getElementById('genBadge').textContent = state.mode === '7plus1' ? '票 2 · 红球 7+1 复式' : '票 2 · 均衡随机单式';
+      document.getElementById('genSummary').textContent = state.mode === '7plus1' ? `7 注 × ${m} 倍 = ¥${genCost}` : `3 注 × ${m} 倍 = ¥${genCost}`;
+
+      document.getElementById('fixedList').innerHTML = state.fixed
+        .map((t, i) => renderRow(`固定 ${i + 1}`, t.reds, t.blue, true, 'md', false))
+        .join('');
+
+      const fixedRedSet = new Set(state.fixed.flatMap(t => t.reds));
+      const fixedBlueSet = new Set(state.fixed.map(t => t.blue));
+      const genRedSet = new Set();
+      const genBlueSet = new Set();
+
+      if (state.mode === '7plus1') {
+        const g = state.generated;
+        document.getElementById('genList').innerHTML = renderRow('7+1', g.reds, g.blue, false, 'lg', true);
+        g.reds.forEach(r => genRedSet.add(r));
+        genBlueSet.add(g.blue);
+        const [z1, z2, z3] = zoneCounts(g.reds);
+        const odds = g.reds.filter(n => n % 2 === 1).length;
+        const overlap = g.reds.filter(r => fixedRedSet.has(r)).length;
+        const pills = [
+          `三区 ${z1}:${z2}:${z3}`,
+          `奇偶 ${odds}:${7 - odds}`,
+          overlap === 0 ? '与固定号 0 重叠' : `与固定号重叠 ${overlap} 个`,
+          (g.reds.includes(32) || g.reds.includes(33)) ? '含反大众 32/33' : '常规区间',
+          g.blue >= 9 ? `大蓝球 ${pad(g.blue)}` : `蓝球 ${pad(g.blue)}`
+        ];
+        document.getElementById('metricsStrip').innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join('');
+      } else {
+        const tks = state.generated.tickets;
+        document.getElementById('genList').innerHTML = tks.map((t, i) => renderRow(`机选 ${i + 1}`, t.reds, t.blue, false, 'md', true)).join('');
+        tks.forEach(t => { t.reds.forEach(r => genRedSet.add(r)); genBlueSet.add(t.blue); });
+        const blueU = new Set([...fixedBlueSet, ...genBlueSet]);
+        const pills = [`5 组覆盖 ${blueU.size} 个不同蓝球`, `3 组机选覆盖 ${genRedSet.size} 个不同红球`, `常规中奖率 ~32.9%`];
+        document.getElementById('metricsStrip').innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join('');
+      }
+
+      const unionReds = new Set([...fixedRedSet, ...genRedSet]);
+      const unionBlues = new Set([...fixedBlueSet, ...genBlueSet]);
+      document.getElementById('redCoverageText').textContent = `共覆盖 ${unionReds.size} / 33 个红球 (${Math.round(unionReds.size / 33 * 100)}%)`;
+      document.getElementById('blueCoverageText').textContent = `共覆盖 ${unionBlues.size} / 16 个蓝球 (${Math.round(unionBlues.size / 16 * 100)}%)`;
+
+      document.getElementById('redMap').innerHTML = Array.from({ length: 33 }, (_, i) => {
+        const n = i + 1;
+        const cls = (fixedRedSet.has(n) && genRedSet.has(n)) ? 'cell cell-both'
+          : fixedRedSet.has(n) ? 'cell cell-fixed'
+          : genRedSet.has(n) ? 'cell cell-gen' : 'cell';
+        return `<div class="${cls}">${pad(n)}</div>`;
+      }).join('');
+
+      document.getElementById('blueMap').innerHTML = Array.from({ length: 16 }, (_, i) => {
+        const n = i + 1;
+        const cls = fixedBlueSet.has(n) ? 'cell cell-bfixed' : genBlueSet.has(n) ? 'cell cell-bgen' : 'cell';
+        return `<div class="${cls}">${pad(n)}</div>`;
+      }).join('');
+
+      renderShopOverlay();
+    }
+
+    function renderShopOverlay() {
+      const m = state.multiplier;
+      const fixedCost = 4 * m;
+      const genCost = state.mode === '7plus1' ? 14 * m : 6 * m;
+      const total = fixedCost + genCost;
+      document.getElementById('shopTotalLine').textContent = `共 2 张票 · 全部 ${m} 倍 · 合计 ¥${total}`;
+
+      const genCard = state.mode === '7plus1'
+        ? `<div class="shop-card shop-card-highlight">
+             <div class="shop-card-head"><span style="color:var(--accent-red);">票 2：红球 7+1 复式</span><span>${m} 倍 · ¥${genCost}</span></div>
+             ${renderRow('', state.generated.reds, state.generated.blue, false, 'xl', false)}
+           </div>`
+        : `<div class="shop-card shop-card-highlight">
+             <div class="shop-card-head"><span style="color:var(--accent-red);">票 2：单式 3 注</span><span>${m} 倍 · ¥${genCost}</span></div>
+             <div class="row-list">${state.generated.tickets.map(t => renderRow('', t.reds, t.blue, false, 'xl', false)).join('')}</div>
+           </div>`;
+
+      document.getElementById('shopContent').innerHTML = `
+        <div class="shop-card">
+          <div class="shop-card-head"><span>票 1：单式 2 注</span><span>${m} 倍 · ¥${fixedCost}</span></div>
+          <div class="row-list">${state.fixed.map(t => renderRow('', t.reds, t.blue, true, 'xl', false)).join('')}</div>
+        </div>
+        ${genCard}
+        <div class="shop-total-banner">总计：<strong>¥${total}</strong>（每注均打 ${m} 倍）</div>
+      `;
+    }
+
+    function parseLine(str) {
+      const parts = str.split(/[\/+|]/);
+      if (parts.length !== 2) return null;
+      const reds = parts[0].trim().split(/[\s,，]+/).filter(Boolean).map(Number);
+      const blue = Number(parts[1].trim());
+      if (reds.length !== 6 || reds.some(n => !Number.isInteger(n) || n < 1 || n > 33)) return null;
+      if (new Set(reds).size !== 6) return null;
+      if (!Number.isInteger(blue) || blue < 1 || blue > 16) return null;
+      return { reds: reds.sort((a, b) => a - b), blue };
+    }
+
+    async function copyText(el) {
+      const text = buildCopyText();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      if (el) {
+        const orig = el.textContent;
+        el.textContent = '已复制 ✓';
+        setTimeout(() => el.textContent = orig, 1500);
+      }
+    }
+
+    document.getElementById('tab71').addEventListener('click', () => { state.mode = '7plus1'; reroll(); });
+    document.getElementById('tab5s').addEventListener('click', () => { state.mode = '5single'; reroll(); });
+    document.getElementById('mult1').addEventListener('click', () => { state.multiplier = 1; render(); });
+    document.getElementById('mult2').addEventListener('click', () => { state.multiplier = 2; render(); });
+    document.getElementById('btnReroll').addEventListener('click', reroll);
+    document.getElementById('btnRerollInline').addEventListener('click', reroll);
+    document.getElementById('btnShopReroll').addEventListener('click', reroll);
+    document.getElementById('btnCopy').addEventListener('click', () => copyText(document.getElementById('copyLabel')));
+    document.getElementById('btnShopCopy').addEventListener('click', () => copyText(document.getElementById('btnShopCopy')));
+    document.getElementById('btnShopMode').addEventListener('click', () => {
+      document.getElementById('shopOverlay').classList.remove('hidden');
+      renderShopOverlay();
+    });
+    document.getElementById('btnExitShop').addEventListener('click', () => {
+      document.getElementById('shopOverlay').classList.add('hidden');
+    });
+    document.getElementById('btnToggleDetails').addEventListener('click', () => {
+      const p = document.getElementById('detailsPanel');
+      p.classList.toggle('hidden');
+      document.getElementById('chevronDetails').textContent = p.classList.contains('hidden') ? '▾' : '▴';
+    });
+
+    ['optNoOverlap', 'optBalanceBig', 'optAntiPop', 'optBigBlue'].forEach(id => {
+      document.getElementById(id).addEventListener('change', e => {
+        const map = { optNoOverlap: 'noOverlap', optBalanceBig: 'balanceBig', optAntiPop: 'antiPop', optBigBlue: 'bigBlue' };
+        state.opts[map[id]] = e.target.checked;
+        reroll();
+      });
+    });
+
+    const editModal = document.getElementById('editModal');
+    document.getElementById('btnEditFixed').addEventListener('click', () => {
+      document.getElementById('inputFixed1').value = `${state.fixed[0].reds.map(pad).join(', ')} / ${pad(state.fixed[0].blue)}`;
+      document.getElementById('inputFixed2').value = `${state.fixed[1].reds.map(pad).join(', ')} / ${pad(state.fixed[1].blue)}`;
+      document.getElementById('editError').classList.add('hidden');
+      editModal.classList.remove('hidden');
+    });
+    const closeEdit = () => editModal.classList.add('hidden');
+    document.getElementById('btnCloseEdit').addEventListener('click', closeEdit);
+    document.getElementById('btnCancelEdit').addEventListener('click', closeEdit);
+    document.getElementById('btnResetFixed').addEventListener('click', () => {
+      state.fixed = JSON.parse(JSON.stringify(DEFAULT_FIXED));
+      saveFixed(state.fixed);
+      closeEdit();
+      reroll();
+    });
+    document.getElementById('btnSaveEdit').addEventListener('click', () => {
+      const f1 = parseLine(document.getElementById('inputFixed1').value);
+      const f2 = parseLine(document.getElementById('inputFixed2').value);
+      const err = document.getElementById('editError');
+      if (!f1 || !f2) {
+        err.textContent = '格式有误：每组需 6 个不重复红球 (1~33) + / + 1 个蓝球 (1~16)';
+        err.classList.remove('hidden');
+        return;
+      }
+      state.fixed = [f1, f2];
+      saveFixed(state.fixed);
+      closeEdit();
+      reroll();
+    });
+
+    reroll();
+  </script>
+</body>
+</html>
