@@ -402,9 +402,17 @@
     .cell-both { background: #d97706; color: #fff; border-color: #d97706; font-weight: 700; }
     .cell-bfixed { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: 700; }
     .cell-bgen { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 700; }
+    .cell-bboth { background: #d97706; color: #fff; border-color: #d97706; font-weight: 700; }
+    .rule-group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
     .legend {
       display: flex;
       gap: 12px;
+      flex-wrap: wrap;
       font-size: 12px;
       color: var(--muted);
       margin-top: 6px;
@@ -505,7 +513,7 @@
     <header class="header">
       <div>
         <h1>双色球出票助手</h1>
-        <p>2 组固定守号 + 互补均衡随机 · 直接给老板看出票</p>
+        <p>2 组固定守号 + 均衡随机 · 直接给老板看出票</p>
       </div>
       <button id="btnShopMode" type="button" class="btn btn-primary">大字给老板看</button>
     </header>
@@ -570,15 +578,31 @@
 
     <section class="card">
       <button id="btnToggleDetails" type="button" class="accordion-btn">
-        <span>号码覆盖分布 & 随机规则设置</span>
+        <span id="detailsTitle">随机规则开关（已开 3 项）& 号码覆盖分布</span>
         <span id="chevronDetails">▾</span>
       </button>
       <div id="detailsPanel" class="details-body hidden">
-        <div class="opts-grid">
-          <label class="opt-item"><input id="optNoOverlap" type="checkbox" checked />红球避开固定号（广覆盖）</label>
-          <label class="opt-item"><input id="optBalanceBig" type="checkbox" checked />三区均衡并重点补大号 (23~33)</label>
-          <label class="opt-item"><input id="optAntiPop" type="checkbox" checked />反大众（必含 32/33，禁 3 连号）</label>
-          <label class="opt-item"><input id="optBigBlue" type="checkbox" checked />蓝球去重并优先大号 (09~16)</label>
+        <div>
+          <div class="block-meta" style="margin-bottom:6px;">
+            <p class="rule-group-title" style="margin:0;">基础均衡规则（贴合历史高频形态，默认开启）</p>
+            <button id="btnResetOpts" type="button" class="btn-link" style="color:var(--muted);">恢复默认开关</button>
+          </div>
+          <div class="opts-grid">
+            <label class="opt-item"><input id="optNoEmptyZone" type="checkbox" checked />红球三区不断区（每区 ≥1 个）</label>
+            <label class="opt-item"><input id="optOddEven" type="checkbox" checked />红球奇偶均衡（3:4/4:3 或 2:4~4:2）</label>
+            <label class="opt-item"><input id="optNoTriple" type="checkbox" checked />红球无 3 连号（允许二连号）</label>
+          </div>
+        </div>
+
+        <div>
+          <p class="rule-group-title">进阶互补 / 反大众规则（默认关闭，按需自选开启）</p>
+          <div class="opts-grid">
+            <label class="opt-item"><input id="optNoOverlapRed" type="checkbox" />红球避开固定号（零重叠广覆盖）</label>
+            <label class="opt-item"><input id="optBigZone3" type="checkbox" />红球三区重点补大号（23~33 占 3~4 个）</label>
+            <label class="opt-item"><input id="optInclude3233" type="checkbox" />反大众必含 32 或 33</label>
+            <label class="opt-item"><input id="optNoOverlapBlue" type="checkbox" />蓝球避开固定号（避开 01、04）</label>
+            <label class="opt-item"><input id="optBigBlueOnly" type="checkbox" />蓝球仅选大号（09~16）</label>
+          </div>
         </div>
 
         <div>
@@ -590,6 +614,7 @@
           <div class="legend">
             <span><i class="sw" style="background:#be123c"></i>固定号</span>
             <span><i class="sw" style="background:#dc2626"></i>本次随机</span>
+            <span><i class="sw" style="background:#d97706"></i>重叠</span>
             <span><i class="sw" style="border:1px solid var(--border)"></i>未选</span>
           </div>
         </div>
@@ -657,14 +682,36 @@
       { reds: [7, 16, 18, 20, 25, 28], blue: 1 },
       { reds: [1, 2, 7, 11, 13, 19], blue: 4 }
     ];
+    const DEFAULT_OPTS = {
+      noEmptyZone: true,
+      oddEven: true,
+      noTriple: true,
+      noOverlapRed: false,
+      bigZone3: false,
+      include3233: false,
+      noOverlapBlue: false,
+      bigBlueOnly: false
+    };
     const STORAGE_KEY = 'ssq_user_fixed_v1';
+    const OPTS_STORAGE_KEY = 'ssq_user_opts_v2';
+
+    const OPT_BINDINGS = [
+      ['optNoEmptyZone', 'noEmptyZone'],
+      ['optOddEven', 'oddEven'],
+      ['optNoTriple', 'noTriple'],
+      ['optNoOverlapRed', 'noOverlapRed'],
+      ['optBigZone3', 'bigZone3'],
+      ['optInclude3233', 'include3233'],
+      ['optNoOverlapBlue', 'noOverlapBlue'],
+      ['optBigBlueOnly', 'bigBlueOnly']
+    ];
 
     let state = {
       mode: '7plus1',
       multiplier: 2,
       fixed: loadFixed(),
       generated: null,
-      opts: { noOverlap: true, balanceBig: true, antiPop: true, bigBlue: true }
+      opts: loadOpts()
     };
 
     function loadFixed() {
@@ -678,6 +725,18 @@
     }
     function saveFixed(f) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(f)); } catch (_) {}
+    }
+    function loadOpts() {
+      try {
+        const raw = localStorage.getItem(OPTS_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_OPTS };
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return { ...DEFAULT_OPTS, ...parsed };
+      } catch (_) {}
+      return { ...DEFAULT_OPTS };
+    }
+    function saveOpts(o) {
+      try { localStorage.setItem(OPTS_STORAGE_KEY, JSON.stringify(o)); } catch (_) {}
     }
 
     const pad = n => String(n).padStart(2, '0');
@@ -722,52 +781,57 @@
       return sorted.every((v, idx) => idx === 0 || v - sorted[idx - 1] === d);
     }
 
-    function consecPairCount(sorted) {
-      let c = 0;
-      for (let i = 0; i < sorted.length - 1; i++) {
-        if (sorted[i + 1] === sorted[i] + 1) c++;
+    function maxConsecRun(sorted) {
+      let best = 1, cur = 1;
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] === sorted[i - 1] + 1) { cur++; if (cur > best) best = cur; }
+        else cur = 1;
       }
-      return c;
+      return best;
     }
 
     function generate7Plus1() {
+      const o = state.opts;
       const fixedReds = new Set(state.fixed.flatMap(t => t.reds));
       const fixedBlues = new Set(state.fixed.map(t => t.blue));
       const allReds = Array.from({ length: 33 }, (_, i) => i + 1);
-      const avail = state.opts.noOverlap ? allReds.filter(n => !fixedReds.has(n)) : allReds;
+      const avail = o.noOverlapRed ? allReds.filter(n => !fixedReds.has(n)) : allReds;
       const pool = avail.length >= 7 ? avail : allReds;
 
       let pickedReds = null;
-      for (let attempt = 0; attempt < 6000; attempt++) {
+      for (let attempt = 0; attempt < 8000; attempt++) {
         const cand = sampleUnique(pool, 7);
         const [z1, z2, z3] = zoneCounts(cand);
         const odds = cand.filter(n => n % 2 === 1).length;
 
-        if (state.opts.balanceBig) {
-          if (z1 < 1 || z1 > 2 || z2 < 1 || z2 > 3 || z3 < 3 || z3 > 4) continue;
-        } else {
+        if (o.bigZone3) {
+          if (z3 < 3 || z3 > 4) continue;
+          if (o.noEmptyZone && (z1 < 1 || z2 < 1)) continue;
+        } else if (o.noEmptyZone) {
           if (z1 === 0 || z2 === 0 || z3 === 0) continue;
         }
-        if (odds < 3 || odds > 4) continue;
-        if (state.opts.antiPop) {
-          if (!cand.includes(32) && !cand.includes(33)) continue;
-          if (hasTripleConsec(cand) || consecPairCount(cand) > 2 || isArithmetic(cand)) continue;
-        }
+
+        if (o.oddEven && (odds < 3 || odds > 4)) continue;
+        if (o.noTriple && (hasTripleConsec(cand) || isArithmetic(cand))) continue;
+        if (o.include3233 && !cand.includes(32) && !cand.includes(33)) continue;
+
         pickedReds = cand;
         break;
       }
       if (!pickedReds) pickedReds = sampleUnique(pool, 7);
 
       const allBlues = Array.from({ length: 16 }, (_, i) => i + 1);
-      let bluePool = allBlues.filter(b => !fixedBlues.has(b));
-      if (state.opts.bigBlue) {
+      let bluePool = o.noOverlapBlue ? allBlues.filter(b => !fixedBlues.has(b)) : allBlues;
+      if (o.bigBlueOnly) {
         const bigAvail = bluePool.filter(b => b >= 9);
         if (bigAvail.length > 0) bluePool = bigAvail;
       }
+      if (bluePool.length === 0) bluePool = allBlues;
       return { type: '7plus1', reds: pickedReds, blue: bluePool[randInt(bluePool.length)] };
     }
 
     function generate3Singles() {
+      const o = state.opts;
       const fixedReds = new Set(state.fixed.flatMap(t => t.reds));
       const fixedBlues = new Set(state.fixed.map(t => t.blue));
       const allReds = Array.from({ length: 33 }, (_, i) => i + 1);
@@ -776,25 +840,24 @@
 
       for (let t = 0; t < 3; t++) {
         let pool = allReds.filter(n => !usedGen.has(n));
-        if (state.opts.noOverlap) {
+        if (o.noOverlapRed) {
           const strict = pool.filter(n => !fixedReds.has(n));
           if (strict.length >= 6) pool = strict;
         }
         if (pool.length < 6) pool = allReds;
 
         let chosen = null;
-        for (let attempt = 0; attempt < 3000; attempt++) {
+        for (let attempt = 0; attempt < 4000; attempt++) {
           const cand = sampleUnique(pool, 6);
           const [z1, z2, z3] = zoneCounts(cand);
-          const sum = cand.reduce((a, b) => a + b, 0);
           const odds = cand.filter(n => n % 2 === 1).length;
-          if (z1 === 0 || z2 === 0 || z3 === 0 || z1 > 3 || z2 > 3 || z3 > 3) continue;
-          if (state.opts.balanceBig && t === 0 && z3 < 2) continue;
-          if (sum < 75 || sum > 132 || odds < 2 || odds > 4) continue;
-          if (state.opts.antiPop) {
-            if (hasTripleConsec(cand) || isArithmetic(cand)) continue;
-            if (t === 0 && !cand.includes(32) && !cand.includes(33)) continue;
-          }
+
+          if (o.noEmptyZone && (z1 === 0 || z2 === 0 || z3 === 0)) continue;
+          if (o.bigZone3 && t === 0 && z3 < 3) continue;
+          if (o.oddEven && (odds < 2 || odds > 4)) continue;
+          if (o.noTriple && (hasTripleConsec(cand) || isArithmetic(cand))) continue;
+          if (o.include3233 && t === 0 && !cand.includes(32) && !cand.includes(33)) continue;
+
           chosen = cand;
           break;
         }
@@ -804,19 +867,24 @@
       }
 
       const allBlues = Array.from({ length: 16 }, (_, i) => i + 1);
-      const availBlues = allBlues.filter(b => !fixedBlues.has(b));
-      let pickedBlues;
-      if (state.opts.bigBlue) {
-        const bigAvail = availBlues.filter(b => b >= 9);
-        const bBig = sampleUnique(bigAvail, Math.min(2, bigAvail.length));
-        const rem = availBlues.filter(b => !bBig.includes(b));
-        pickedBlues = bBig.concat(sampleUnique(rem, 3 - bBig.length));
-      } else {
-        pickedBlues = sampleUnique(availBlues, 3);
+      let bluePool = o.noOverlapBlue ? allBlues.filter(b => !fixedBlues.has(b)) : allBlues;
+      if (o.bigBlueOnly) {
+        const bigAvail = bluePool.filter(b => b >= 9);
+        if (bigAvail.length >= 3) bluePool = bigAvail;
       }
-      pickedBlues.sort((a, b) => a - b);
+      const pickedBlues = sampleUnique(bluePool.length >= 3 ? bluePool : allBlues, 3);
       tickets.forEach((tk, i) => tk.blue = pickedBlues[i]);
       return { type: '5single', tickets };
+    }
+
+    function syncOptCheckboxes() {
+      let onCount = 0;
+      OPT_BINDINGS.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!state.opts[key];
+        if (state.opts[key]) onCount++;
+      });
+      document.getElementById('detailsTitle').textContent = `随机规则开关（已开 ${onCount} 项）& 号码覆盖分布`;
     }
 
     function reroll() {
@@ -864,6 +932,7 @@
     }
 
     function render() {
+      syncOptCheckboxes();
       const m = state.multiplier;
       document.getElementById('tab71').classList.toggle('active', state.mode === '7plus1');
       document.getElementById('tab5s').classList.toggle('active', state.mode === '5single');
@@ -893,13 +962,14 @@
         genBlueSet.add(g.blue);
         const [z1, z2, z3] = zoneCounts(g.reds);
         const odds = g.reds.filter(n => n % 2 === 1).length;
+        const maxRun = maxConsecRun(g.reds);
         const overlap = g.reds.filter(r => fixedRedSet.has(r)).length;
         const pills = [
           `三区 ${z1}:${z2}:${z3}`,
           `奇偶 ${odds}:${7 - odds}`,
-          overlap === 0 ? '与固定号 0 重叠' : `与固定号重叠 ${overlap} 个`,
-          (g.reds.includes(32) || g.reds.includes(33)) ? '含反大众 32/33' : '常规区间',
-          g.blue >= 9 ? `大蓝球 ${pad(g.blue)}` : `蓝球 ${pad(g.blue)}`
+          maxRun === 1 ? '无连号' : `${maxRun} 连号`,
+          `蓝球 ${pad(g.blue)}`,
+          overlap === 0 ? '与固定红球 0 重叠' : `与固定红球重叠 ${overlap} 个`
         ];
         document.getElementById('metricsStrip').innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join('');
       } else {
@@ -907,7 +977,7 @@
         document.getElementById('genList').innerHTML = tks.map((t, i) => renderRow(`机选 ${i + 1}`, t.reds, t.blue, false, 'md', true)).join('');
         tks.forEach(t => { t.reds.forEach(r => genRedSet.add(r)); genBlueSet.add(t.blue); });
         const blueU = new Set([...fixedBlueSet, ...genBlueSet]);
-        const pills = [`5 组覆盖 ${blueU.size} 个不同蓝球`, `3 组机选覆盖 ${genRedSet.size} 个不同红球`, `常规中奖率 ~32.9%`];
+        const pills = [`5 组覆盖 ${blueU.size} 个不同蓝球`, `3 组机选覆盖 ${genRedSet.size} 个不同红球`];
         document.getElementById('metricsStrip').innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join('');
       }
 
@@ -926,7 +996,9 @@
 
       document.getElementById('blueMap').innerHTML = Array.from({ length: 16 }, (_, i) => {
         const n = i + 1;
-        const cls = fixedBlueSet.has(n) ? 'cell cell-bfixed' : genBlueSet.has(n) ? 'cell cell-bgen' : 'cell';
+        const cls = (fixedBlueSet.has(n) && genBlueSet.has(n)) ? 'cell cell-bboth'
+          : fixedBlueSet.has(n) ? 'cell cell-bfixed'
+          : genBlueSet.has(n) ? 'cell cell-bgen' : 'cell';
         return `<div class="${cls}">${pad(n)}</div>`;
       }).join('');
 
@@ -1012,12 +1084,18 @@
       document.getElementById('chevronDetails').textContent = p.classList.contains('hidden') ? '▾' : '▴';
     });
 
-    ['optNoOverlap', 'optBalanceBig', 'optAntiPop', 'optBigBlue'].forEach(id => {
+    OPT_BINDINGS.forEach(([id, key]) => {
       document.getElementById(id).addEventListener('change', e => {
-        const map = { optNoOverlap: 'noOverlap', optBalanceBig: 'balanceBig', optAntiPop: 'antiPop', optBigBlue: 'bigBlue' };
-        state.opts[map[id]] = e.target.checked;
+        state.opts[key] = e.target.checked;
+        saveOpts(state.opts);
         reroll();
       });
+    });
+
+    document.getElementById('btnResetOpts').addEventListener('click', () => {
+      state.opts = { ...DEFAULT_OPTS };
+      saveOpts(state.opts);
+      reroll();
     });
 
     const editModal = document.getElementById('editModal');
